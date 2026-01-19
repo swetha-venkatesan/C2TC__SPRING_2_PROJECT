@@ -1,0 +1,301 @@
+<div class="container mt-4">
+  <div *ngIf="isLoading" class="loading-overlay">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <h1 class="text-center mb-4">Order Management System</h1>
+
+  <!-- Statistics Cards -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="stat-card bg-primary">
+        <div class="stat-icon">📦</div>
+        <div class="stat-info">
+          <h3>{{ getTotalOrders() }}</h3>
+          <p>Total Orders</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card bg-success">
+        <div class="stat-icon">💰</div>
+        <div class="stat-info">
+          <h3>₹{{ getTotalRevenue() | number:'1.2-2' }}</h3>
+          <p>Total Revenue</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card bg-warning">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-info">
+          <h3>{{ getStatusCount('PENDING') }}</h3>
+          <p>Pending Orders</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card bg-info">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+          <h3>{{ getStatusCount('DELIVERED') }}</h3>
+          <p>Delivered</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Order Form (when NOT editing) -->
+  <div *ngIf="!isEditing" class="card mb-4 shadow-sm">
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0">➕ Create New Order</h5>
+    </div>
+    <div class="card-body">
+      <form (ngSubmit)="createOrder()">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Product Name *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="newOrder.productName" 
+              name="productName"
+              placeholder="Enter product name"
+              required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-bold">Quantity *</label>
+            <input 
+              type="number" 
+              class="form-control" 
+              [(ngModel)]="newOrder.quantity" 
+              name="quantity"
+              min="1"
+              placeholder="0"
+              required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-bold">Price (₹) *</label>
+            <input 
+              type="number" 
+              class="form-control" 
+              [(ngModel)]="newOrder.price" 
+              name="price"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Status</label>
+            <select 
+              class="form-select" 
+              [(ngModel)]="newOrder.orderStatus" 
+              name="orderStatus">
+              <option value="PENDING">PENDING</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="SHIPPED">SHIPPED</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-success w-100" [disabled]="isLoading">
+              <span *ngIf="!isLoading">✅ Create</span>
+              <span *ngIf="isLoading" class="spinner-border spinner-border-sm"></span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Order Form (when editing) -->
+  <div *ngIf="isEditing && selectedOrder" class="card mb-4 shadow-sm border-warning">
+    <div class="card-header bg-warning">
+      <h5 class="mb-0">✏️ Edit Order #{{ selectedOrder.orderId }}</h5>
+    </div>
+    <div class="card-body">
+      <form (ngSubmit)="updateOrder()">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Product Name *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="selectedOrder.productName" 
+              name="editProductName"
+              placeholder="Enter product name"
+              required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-bold">Quantity *</label>
+            <input 
+              type="number" 
+              class="form-control" 
+              [(ngModel)]="selectedOrder.quantity" 
+              name="editQuantity"
+              min="1"
+              placeholder="0"
+              required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-bold">Price (₹) *</label>
+            <input 
+              type="number" 
+              class="form-control" 
+              [(ngModel)]="selectedOrder.price" 
+              name="editPrice"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Status</label>
+            <select 
+              class="form-select" 
+              [(ngModel)]="selectedOrder.orderStatus" 
+              name="editOrderStatus">
+              <option value="PENDING">PENDING</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="SHIPPED">SHIPPED</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <div class="btn-group w-100">
+              <button type="submit" class="btn btn-primary" [disabled]="isLoading">💾 Update</button>
+              <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="isLoading">❌</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Search & Filter Section -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header bg-light">
+      <h5 class="mb-0">🔍 Search & Filter</h5>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label fw-bold">Search by Product Name or Order ID</label>
+          <input 
+            type="text" 
+            class="form-control" 
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange()"
+            placeholder="Type to search...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-bold">Filter by Status</label>
+          <select 
+            class="form-select" 
+            [(ngModel)]="filterStatus"
+            (ngModelChange)="onFilterChange()">
+            <option *ngFor="let status of statusOptions" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button class="btn btn-outline-secondary w-100" (click)="clearFilters()">
+            🔄 Clear Filters
+          </button>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button class="btn btn-outline-primary w-100" (click)="loadOrders()">
+            ♻️ Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-info text-white">
+      <h5 class="mb-0">📋 All Orders ({{ getTotalOrders() }})</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th class="sortable" (click)="sort('orderId')">
+                Order ID {{ getSortIcon('orderId') }}
+              </th>
+              <th class="sortable" (click)="sort('productName')">
+                Product Name {{ getSortIcon('productName') }}
+              </th>
+              <th class="sortable" (click)="sort('quantity')">
+                Quantity {{ getSortIcon('quantity') }}
+              </th>
+              <th class="sortable" (click)="sort('price')">
+                Price {{ getSortIcon('price') }}
+              </th>
+              <th class="sortable" (click)="sort('total')">
+                Total {{ getSortIcon('total') }}
+              </th>
+              <th class="sortable" (click)="sort('orderStatus')">
+                Status {{ getSortIcon('orderStatus') }}
+              </th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of filteredOrders" class="order-row">
+              <td class="fw-bold">#{{ order.orderId }}</td>
+              <td>{{ order.productName }}</td>
+              <td>{{ order.quantity }}</td>
+              <td>₹{{ order.price | number:'1.2-2' }}</td>
+              <td class="fw-bold">₹{{ (order.quantity * order.price) | number:'1.2-2' }}</td>
+              <td>
+                <span class="badge" 
+                      [ngClass]="{
+                        'bg-warning text-dark': order.orderStatus === 'PENDING',
+                        'bg-info': order.orderStatus === 'CONFIRMED',
+                        'bg-primary': order.orderStatus === 'SHIPPED',
+                        'bg-success': order.orderStatus === 'DELIVERED',
+                        'bg-danger': order.orderStatus === 'CANCELLED'
+                      }">
+                  {{ order.orderStatus }}
+                </span>
+              </td>
+              <td class="text-center">
+                <button 
+                  class="btn btn-sm btn-warning me-2" 
+                  (click)="editOrder(order)"
+                  [disabled]="isLoading">
+                  ✏️ Edit
+                </button>
+                <button 
+                  class="btn btn-sm btn-danger" 
+                  (click)="deleteOrder(order.orderId)"
+                  [disabled]="isLoading">
+                  🗑️ Delete
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredOrders.length === 0">
+              <td colspan="7" class="text-center text-muted py-5">
+                <div class="empty-state">
+                  <h4>📭 No orders found</h4>
+                  <p *ngIf="searchTerm || filterStatus !== 'ALL'">Try adjusting your search or filter criteria</p>
+                  <p *ngIf="!searchTerm && filterStatus === 'ALL'">Create your first order above!</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
